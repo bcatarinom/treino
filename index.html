@@ -90,12 +90,15 @@ dialog::backdrop{background:#000000d9}
 .dh{position:sticky;top:0;background:var(--bg);display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px}
 .dh h2{font-size:24px;font-weight:800;line-height:1.1}
 .line{border:2px solid var(--line);background:none;border-radius:12px;min-height:46px;padding:0 18px;font-weight:700}
-.db{padding:0 16px 28px}.db h3{font-size:16px;font-weight:600;color:var(--soft);margin:18px 0 8px}.db>p{color:var(--soft);font-size:15px;margin-top:14px}#reset{margin-top:16px}
+.db{padding:0 16px 28px}.db h3{font-size:16px;font-weight:600;color:var(--soft);margin:18px 0 8px}.db>p{color:var(--soft);font-size:15px;margin-top:14px}.df{position:sticky;bottom:0;background:#000;padding:10px 16px 14px}
+#reset{width:100%;border:0;border-radius:14px;min-height:54px;background:var(--on);color:var(--onink);font-weight:700;font-size:17px}#reset:disabled{background:#2b2b2f;color:var(--soft);cursor:default}
+@media(pointer:coarse){.df{padding-bottom:28px}}
 </style>
 <nav aria-label="Navegação entre exercícios"><button id="prev" aria-label="Anterior"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button id="next">Próximo</button></nav>
 <div id="say" class="sr" role="status"></div>
 <dialog id="menu" aria-labelledby="mt"><div class="dh"><h2 id="mt"></h2><button class="line" id="close">Fechar</button></div>
-<div class="db"><div id="rows"></div><p id="sub"></p><p>Controlo e boa técnica antes da carga. Os checks zeram sozinhos para o próximo treino; as notas ficam guardadas.</p><p id="sync" role="status"></p><button class="line" id="reset">Desmarcar tudo</button></div></dialog>
+<div class="db"><div id="rows"></div><p id="sub"></p><p>Controlo e boa técnica antes da carga. Os checks zeram sozinhos para o próximo treino; as notas ficam guardadas.</p><p id="sync" role="status"></p></div>
+<div class="df"><button id="reset">Recomeçar treino</button></div></dialog>
 
 <script>
 {
@@ -189,7 +192,7 @@ function total(){
   $('rows').innerHTML=T[tab].groups.map(g=>`<h3>${g[0]}</h3><div class="rows">${g[2].map(row).join('')}</div>`).join('');
   const last=Math.max(0,...l.map(rec).filter(r=>r.done).map(r=>r.doneAt));
   $('sub').textContent=T[tab].eq+'.'+(!n&&last?' Último treino: '+new Date(last).toLocaleDateString('pt',{weekday:'long',day:'numeric',month:'long'})+'.':'');
-  $('reset').textContent=undo?'Desfazer':'Desmarcar tudo';$('reset').hidden=!undo&&!l.some(begun);
+  $('reset').textContent=undo?'Desfazer':'Recomeçar treino';$('reset').disabled=!undo&&!l.some(begun);
 }
 function to(i,quick){
   clearTimeout(hop);const far=Math.abs(i-cur)>1,had=list.contains(document.activeElement);
@@ -235,9 +238,9 @@ $('next').onclick=()=>{const id=step()[cur];if(!warm(id)||isDone(id))return to(c
 list.addEventListener('click',e=>{const id=e.target.closest('[data-undo]')?.dataset.undo;if(id){undo=null;mark(id,false,0);total()}});
 $('all').onclick=()=>{clearTimeout(hop);$('menu').showModal();$('menu').scrollTop=0};$('close').onclick=()=>$('menu').close();
 $('reset').onclick=()=>{
-  if(undo){undo.forEach(([id,d,b])=>mark(id,d,b));undo=null}
-  else{undo=step().filter(begun).map(id=>[id,isDone(id),sets(id)]);undo.forEach(([id])=>mark(id,false,0))}
-  total();
+  // Recomeçar: zera os checks deste treino (as notas ficam) e volta ao 1º exercício. Desfazer repõe tudo.
+  if(undo){const u=undo;undo=null;u.l.forEach(([id,d,b])=>mark(id,d,b));to(u.cur,true)}
+  else{const l=step().filter(begun).map(id=>[id,isDone(id),sets(id)]);undo={l,cur};l.forEach(([id])=>mark(id,false,0));to(0,true)}
 };
 const go=k=>{clearTimeout(hop);tab=k;undo=null;open.clear();cur=0;draw();keep();to(first(),true)};
 for(const k of'AB'){$('tab-'+k).onclick=()=>go(k);$('tab-'+k).onkeydown=e=>{if(/^Arrow(Left|Right)$/.test(e.key)){e.stopPropagation();go(k==='A'?'B':'A');$('tab-'+tab).focus()}}}
