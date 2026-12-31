@@ -58,7 +58,9 @@ article h1{font-size:25px;line-height:1.12;font-weight:800;outline:0}
 .series input{flex:none;appearance:none;-webkit-appearance:none;width:34px;height:34px;margin:0;border:2.5px solid var(--link);border-radius:9px;cursor:pointer;display:grid;place-items:center;transition:background .15s}
 .series input::after{content:"";width:9px;height:17px;border:solid var(--onink);border-width:0 3.5px 3.5px 0;transform:translateY(-2px) rotate(45deg);opacity:0}
 .series input:checked{background:var(--on);border-color:var(--on)}.series input:checked::after{opacity:1}
-.how p{margin:0 0 3px;max-width:62ch}.how .tip{color:var(--soft);margin-top:6px}
+.was{display:flex;align-items:center;gap:10px;font-weight:600;font-size:17px;margin-top:8px}
+.was button{border:0;background:none;color:var(--soft);text-decoration:underline;text-underline-offset:3px;min-height:44px;padding:0 8px}
+.how{margin-top:10px}.how p{margin:0 0 3px;max-width:62ch}.how .tip{color:var(--soft);margin-top:6px}
 .add{border:0;background:none;color:var(--link);font-weight:600;min-height:46px;padding:0;display:flex;align-items:center;gap:8px}
 .add::before{content:"+";font-size:24px;font-weight:500;line-height:1}
 textarea{display:block;width:100%;min-height:50px;border:0;border-radius:12px;background:var(--note);padding:12px 14px;margin-top:10px;resize:none;font-size:16px;line-height:1.45}
@@ -131,6 +133,7 @@ const $=i=>document.getElementById(i),KEY='treino-beatriz-v1',SESSION=10*36e5;
 const all=k=>T[k].groups.flatMap(g=>g[2]),ids=[...all('A'),...all('B')].map(e=>e[0]);
 // Nº de séries lido do texto ("3 × 12" = 3); 0 quando não há séries múltiplas
 const nSets={};for(const e of[...all('A'),...all('B')]){const n=+(e[2].match(/^(\d+) ×/)||[])[1]||0;nSets[e[0]]=n>1?n:0}
+const warm=id=>'AB'.split('').some(k=>T[k].groups[0][2].some(e=>e[0]===id));
 const full=id=>(1<<nSets[id])-1;
 // D[id] = {done, sets, doneAt, note, noteAt}; sets é um bit por série. {done,sets} e {note} vencem cada um pela data mais recente
 let D={},tab='A',cur=0,undo=null,store=null,hop;const open=new Set();
@@ -155,7 +158,7 @@ function draw(){
   list.innerHTML=T[tab].groups.map(([h,tip,ex])=>ex.map(([id,n,s,how,feel,avoid])=>`
 <article id="c-${id}"><div class="pic"><img src="${pic(id)}" alt="Como fazer: ${n}"></div>
 <div class="top"><h1 tabindex="-1">${n}</h1><p class="sets">${s}</p></div>
-<div><div class="series" role="group" aria-label="Séries: ${n}">${nSets[id]?Array.from({length:nSets[id]},(_,i)=>`<label><input type="checkbox" id="s-${id}-${i}" data-set="${i}" data-ex="${id}">Série ${i+1}</label>`).join(''):`<label><input type="checkbox" id="k-${id}" data-id="${id}">Feito</label>`}</div>
+<div>${nSets[id]?`<div class="series" role="group" aria-label="Séries: ${n}">${Array.from({length:nSets[id]},(_,i)=>`<label><input type="checkbox" id="s-${id}-${i}" data-set="${i}" data-ex="${id}">Série ${i+1}</label>`).join('')}</div>`:`<p class="was" id="k-${id}"><span class="tick"></span>Feito<button data-undo="${id}">Desfazer</button></p>`}
 <div class="how"><p>${how}</p><p><b>Sentir:</b> ${feel}</p><p><b>Evitar:</b> ${avoid}</p><p class="tip">${h}. ${tip}</p></div>
 <button class="add" data-add="${id}">Adicionar nota</button><label class="sr" for="n-${id}">Nota: ${n}</label><textarea id="n-${id}" data-note="${id}" rows="1" maxlength="1000" placeholder="Peso, ajuste da máquina…"></textarea></div></article>`).join('')).join('')+'<article class="end" id="end"></article>';
   step().forEach(patch);total();
@@ -164,7 +167,7 @@ const grow=a=>{a.style.height='auto';if(a.scrollHeight)a.style.height=a.scrollHe
 function patch(id){
   if(!$('c-'+id))return;
   const a=$('n-'+id),r=rec(id);
-  if(!nSets[id])$('k-'+id).checked=isDone(id);
+  if(!nSets[id])$('k-'+id).hidden=!isDone(id);
   for(let i=0,b=sets(id);i<nSets[id];i++)$('s-'+id+'-'+i).checked=!!(b>>i&1);
   if(document.activeElement!==a&&a.value!==r.note)a.value=r.note;
   const show=!!r.note||open.has(id)||document.activeElement===a;
@@ -179,7 +182,7 @@ function total(){
   $('count').textContent=end?`${n} feitos`:`${cur+1} de ${l.length}`;
   [...list.children].forEach((c,i)=>c.inert=i!==cur);
   $('prev').disabled=!cur;$('next').hidden=end;$('next').textContent=cur===l.length-1?'Finalizar':'Próximo';
-  $('next').classList.toggle('go',!end&&isDone(l[cur]));
+  $('next').classList.toggle('go',!end&&(warm(l[cur])||isDone(l[cur])));
   $('end').innerHTML=left.length?`<h1 tabindex="-1">${left.length===1?'Falta 1 exercício':`Faltam ${left.length} exercícios`}</h1><div class="rows">${left.map(row).join('')}</div>`
     :`<h1 tabindex="-1">Treino completo!</h1><p>${l.length} exercícios feitos. Os checks zeram sozinhos para o próximo treino e as notas ficam guardadas.</p>`;
   $('mt').textContent=T[tab].title;
@@ -217,17 +220,19 @@ async function push(id){
 }
 const flush=()=>dirty.forEach(push);
 
-list.addEventListener('change',e=>{const{id,ex,set}=e.target.dataset;if(!id&&!ex)return;undo=null;
-  if(id)mark(id,e.target.checked,0);
-  else{const b=sets(ex)^(1<<set);mark(ex,b===full(ex),b)}
-  total();clearTimeout(hop);if(isDone(id||ex))hop=setTimeout(advance,550)});
+list.addEventListener('change',e=>{const{ex,set}=e.target.dataset;if(!ex)return;undo=null;
+  const b=sets(ex)^(1<<set);mark(ex,b===full(ex),b);
+  total();clearTimeout(hop);if(isDone(ex))hop=setTimeout(advance,550)});
 list.addEventListener('input',e=>{const id=e.target.dataset.note;if(!id)return;
   D[id]={...rec(id),note:e.target.value,noteAt:Date.now()};open.add(id);grow(e.target);save(id,700)});
 list.addEventListener('focusout',e=>{const id=e.target.dataset.note;if(!id)return;
   scrollTo(0,0);if(!e.target.value.trim())open.delete(id);setTimeout(()=>patch(id),0);if(dirty.has(id))save(id)});
 list.addEventListener('click',e=>{const id=e.target.closest('[data-add]')?.dataset.add;if(id){clearTimeout(hop);open.add(id);patch(id);$('n-'+id).focus()}});
 document.addEventListener('click',e=>{const id=e.target.closest('[data-go]')?.dataset.go;if(id){$('menu').close();to(step().indexOf(id))}});
-$('prev').onclick=()=>to(cur-1);$('next').onclick=()=>to(cur+1);
+$('prev').onclick=()=>to(cur-1);
+// No aquecimento, tocar em Próximo já conta o exercício como feito
+$('next').onclick=()=>{const id=step()[cur];if(!warm(id)||isDone(id))return to(cur+1);undo=null;mark(id,true,full(id));advance()};
+list.addEventListener('click',e=>{const id=e.target.closest('[data-undo]')?.dataset.undo;if(id){undo=null;mark(id,false,0);total()}});
 $('all').onclick=()=>{clearTimeout(hop);$('menu').showModal();$('menu').scrollTop=0};$('close').onclick=()=>$('menu').close();
 $('reset').onclick=()=>{
   if(undo){undo.forEach(([id,d,b])=>mark(id,d,b));undo=null}
