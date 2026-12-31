@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-title" content="Treino">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Treino da Beatriz</title>
+<meta name="claude:search" content="App de academia com dois treinos, A (membros superiores) e B (membros inferiores). Mostra um exercício por tela, com imagem ou animação grande, um check por série e campo de nota para peso e ajustes; ao terminar, avança sozinho para o próximo. Visual escuro em preto e cinza, feito para celular. Também: ficha de musculação, workout tracker passo a passo.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
+<style>
+:root{--bg:#0e0e0f;--card:#1d1d1f;--ink:#f5f5f6;--soft:#adadb3;--on:#f5f5f6;--onink:#111;--link:#dcdce0;--line:#55555b;--note:#2a2a2d}
+*{box-sizing:border-box;min-width:0}
+html{height:100%;overflow:hidden}
+body{position:fixed;inset:0;color-scheme:dark;margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+button,textarea{font:inherit;color:inherit}button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+h1,h2,p{margin:0}
+:focus-visible{outline:3px solid #8ab4ff;outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{flex:none;background:#000;padding:10px max(16px,calc((100% - 1000px)/2)) 4px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#232326;border-radius:14px;padding:4px}
+.tabs button{border:0;background:none;color:#fff;border-radius:11px;min-height:44px;font-weight:700;padding:4px}
+.tabs span{font-weight:500;opacity:.8}
+.tabs [aria-selected=true]{background:#fff;color:#111}
+@media(max-width:380px){.tabs button{font-size:14px;white-space:nowrap}}
+#all{width:100%;border:0;background:none;display:flex;align-items:center;gap:12px;min-height:46px;padding:0;font-weight:600}
+#segs{flex:1;display:flex;gap:4px;align-items:center}
+#segs i{flex:1;height:6px;border-radius:4px;background:#4a4a50;transition:background .2s,height .2s}#segs .cur{height:14px;background:#9a9aa2}#segs .on{background:#fff}
+#all b{font-weight:600;text-decoration:underline;text-underline-offset:3px}
+</style>
+<header>
+  <div class="tabs" role="tablist" aria-label="Treinos">
+    <button id="tab-A" role="tab" aria-controls="list">Treino A <span>Superiores</span></button>
+    <button id="tab-B" role="tab" aria-controls="list">Treino B <span>Inferiores</span></button>
+  </div>
+  <button id="all" aria-haspopup="dialog"><span id="segs" aria-hidden="true"></span><span id="count"></span><b>Ver todos</b></button>
+</header>
+<style>
+#list{flex:1;min-height:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
+#list::-webkit-scrollbar{display:none}
+article{position:relative;flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;overflow-y:auto;height:100%;padding:12px max(16px,calc((100% - 1000px)/2)) 20px}
+.pic{background:#fff;border-radius:18px;overflow:hidden;height:clamp(200px,44dvh,calc(100vw - 32px));display:block}
+.pic img{width:100%;height:100%;object-fit:contain;display:block}
+.top{margin-top:14px}
+article h1{font-size:25px;line-height:1.12;font-weight:800;outline:0}
+.sets{font-weight:700;font-size:18px;margin-top:3px}
+.series{display:flex;gap:4px;margin:10px 0 8px}
+.series label{flex:1;min-height:56px;display:flex;align-items:center;gap:10px;font-weight:600;font-size:17px;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.series input{flex:none;appearance:none;-webkit-appearance:none;width:34px;height:34px;margin:0;border:2.5px solid var(--link);border-radius:9px;cursor:pointer;display:grid;place-items:center;transition:background .15s}
+.series input::after{content:"";width:9px;height:17px;border:solid var(--onink);border-width:0 3.5px 3.5px 0;transform:translateY(-2px) rotate(45deg);opacity:0}
+.series input:checked{background:var(--on);border-color:var(--on)}.series input:checked::after{opacity:1}
+.how p{margin:0 0 3px;max-width:62ch}.how .tip{color:var(--soft);margin-top:6px}
+.add{border:0;background:none;color:var(--link);font-weight:600;min-height:46px;padding:0;display:flex;align-items:center;gap:8px}
+.add::before{content:"+";font-size:24px;font-weight:500;line-height:1}
+textarea{display:block;width:100%;min-height:50px;border:0;border-radius:12px;background:var(--note);padding:12px 14px;margin-top:10px;resize:none;font-size:16px;line-height:1.45}
+textarea:focus-visible{outline-offset:-3px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.end{display:flex;flex-direction:column;justify-content:center;gap:14px}
+.end h1{font-size:38px;line-height:1.05}.end p{color:var(--soft);max-width:50ch}
+.rows{display:grid;gap:8px}
+.rows button{border:0;border-radius:14px;background:var(--card);display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:12px;align-items:center;text-align:start;padding:8px 14px 8px 8px;min-height:68px;line-height:1.25}
+.rows img{width:52px;height:52px;object-fit:contain;background:#fff;border-radius:9px;display:block}
+.rows b{display:block;font-weight:700}.rows small{font-size:14px;color:var(--soft)}
+.rows .ok{color:var(--soft)}.rows .now{box-shadow:inset 0 0 0 2px var(--link)}
+.tick{width:28px;height:28px;border-radius:9px;background:var(--on);display:grid;place-items:center}
+.tick::after{content:"";width:6px;height:12px;border:solid var(--onink);border-width:0 3px 3px 0;transform:translateY(-2px) rotate(45deg)}
+@media(min-width:760px){article:not(.end){display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr;column-gap:32px;align-content:start}.pic{grid-row:1/3;height:min(64dvh,480px)}.top{margin-top:4px}}
+</style>
+<main id="list" role="tabpanel"></main>
+<style>
+nav{flex:none;display:grid;grid-template-columns:60px 1fr;gap:10px;background:#000;padding:10px max(16px,calc((100% - 1000px)/2)) 14px}
+@media(pointer:coarse){nav{padding-bottom:28px}}
+nav button,.big{border:0;border-radius:14px;min-height:54px;background:#2b2b2f;font-weight:700;font-size:17px;padding:0 18px}
+#prev{padding:0;display:grid;place-items:center}
+nav button:disabled{opacity:.35;cursor:default}
+nav .go,.big{background:var(--on);color:var(--onink)}
+dialog{border:0;padding:0;background:var(--bg);color:var(--ink);width:min(560px,100vw);max-width:none;height:100dvh;max-height:none;margin:0 auto;overflow-y:auto}
+dialog::backdrop{background:#000000d9}
+.dh{position:sticky;top:0;background:var(--bg);display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px}
+.dh h2{font-size:24px;font-weight:800;line-height:1.1}
+.line{border:2px solid var(--line);background:none;border-radius:12px;min-height:46px;padding:0 18px;font-weight:700}
+.db{padding:0 16px 28px}.db h3{font-size:16px;font-weight:600;color:var(--soft);margin:18px 0 8px}.db>p{color:var(--soft);font-size:15px;margin-top:14px}#reset{margin-top:16px}
+</style>
+<nav aria-label="Navegação entre exercícios"><button id="prev" aria-label="Anterior"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button id="next">Próximo</button></nav>
+<div id="say" class="sr" role="status"></div>
+<dialog id="menu" aria-labelledby="mt"><div class="dh"><h2 id="mt"></h2><button class="line" id="close">Fechar</button></div>
+<div class="db"><div id="rows"></div><p id="sub"></p><p>Controlo e boa técnica antes da carga. Os checks zeram sozinhos para o próximo treino; as notas ficam guardadas.</p><p id="sync" role="status"></p><button class="line" id="reset">Desmarcar tudo</button></div></dialog>
+
+<script>
+{
+// [id, nome, séries, como fazer, sentir, evitar]
+const T={
+A:{title:'Membros superiores',eq:'Sem barras livres ou elásticos',groups:[
+ ['Aquecimento sem equipamento','Movimentos lentos e suaves, sem forçar a amplitude.',[
+  ['a1','Círculos com os ombros','10 em cada sentido','De pé, deixa os braços relaxados e roda os ombros para a frente e para trás.','Mobilidade confortável.','Tensão ou dor no pescoço.'],
+  ['a2','Círculos com os braços','10 em cada sentido','Abre os braços numa altura confortável. Faz círculos pequenos, depois aumenta se tolerado.','Mobilidade dos ombros.','Forçar a amplitude ou provocar dor.'],
+  ['a3','Aproximar e afastar omoplatas','2 × 10','De pé, aproxima as omoplatas suavemente e volta à posição inicial, de forma controlada.','Região entre as omoplatas.','Encolher os ombros.']]],
+ ['Treino de força + core','Descanso sugerido: 45–75 segundos entre séries.',[
+  ['a4','Reverse Fly no banco inclinado','3 × 10 · 2 kg','Peito no banco; abre os braços com halteres de 2 kg, cotovelos suaves.','Trás dos ombros e costas.','Tensão no pescoço.'],
+  ['a5','Lat Pulldown na máquina','3 × 12','Usa a máquina habitual; puxa os manípulos para baixo com controlo.','Laterais das costas e bíceps.','Encolher os ombros.'],
+  ['a6','Chest Press na máquina','3 × 15','Costas apoiadas; empurra os manípulos à frente, sem forçar o ombro.','Peito e tríceps.','Dor na frente do ombro.'],
+  ['a7','Seated Row com apoio do peito','3 × 12','Puxa os manípulos com o peito apoiado; alternativa: remada no cabo com manípulo.','Costas e bíceps.','Balançar o corpo.'],
+  ['a8','Cable Pullover','3 × 12 · 4,5 kg · nível 14','Usa o encaixe habitual e a posição 14 da máquina.','Laterais das costas.','Dobrar muito os cotovelos.'],
+  ['a9','Bear Plank Alternating Knee Drives','2 × 30 s','Mãos fixas no chão e joelhos suspensos. Alterna passos curtos para a frente e para trás, sem tocar o cotovelo. A foto mostra a posição base.','Abdómen, ombros e quadríceps.','Balançar a bacia ou sentir dor na anca ou ombros.']]]]},
+B:{title:'Membros inferiores',eq:'Sem barras ou elásticos',groups:[
+ ['Aquecimento','Preparar e ativar antes do treino de força.',[
+  ['b1','Mobilidade da anca','Conforme habitual','Faz apenas a mobilidade já orientada pela fisioterapeuta.','Mobilidade confortável.','Forçar amplitude ou dor na virilha.'],
+  ['b2','Ponte de glúteos','2 × 20','Pés no chão; eleva a bacia e desce com controlo. Sem banda, apesar da imagem.','Glúteos.','Arquear a lombar.'],
+  ['b3','Prancha lateral','2 × 30 s por lado','Cotovelo por baixo do ombro; mantém o tronco alinhado.','Lateral do abdómen.','Dor no ombro ou na anca.'],
+  ['b4','Equilíbrio unilateral no BOSU','2 × 30 s por lado','Equilibra-te num pé no BOSU, junto de um apoio estável. Faz no chão se necessário.','Pé, tornozelo e glúteo de apoio.','Forçar se houver dor ou instabilidade.']]],
+ ['Treino de força','Descanso sugerido: 45–75 segundos entre séries.',[
+  ['b5','Wall Sit (isometria)','3 × 30–40 s','Costas apoiadas na parede; escolhe a altura confortável.','Parte da frente das coxas.','Dor na anca ou nos joelhos.'],
+  ['b6','Lunge (isometria)','3 × 30 s por lado','O peso fica na perna que trabalha; a outra dá suporte.','Coxa e glúteo dessa perna.','Encostar o joelho ao chão.'],
+  ['b7','RDL com halteres ou kettlebell','3 × 12','Leva a anca para trás, com joelhos ligeiramente fletidos.','Alongar atrás das coxas; glúteos.','Arredondar a lombar.'],
+  ['b8','Step-ups','2 × 15 por lado','Sobe pela perna apoiada no step. Ajusta a altura ao conforto.','Coxa e glúteo da perna de apoio.','Impulsionar com o pé de baixo.'],
+  ['b9','Hip Thrust na máquina','2 × 12','Apoia as omoplatas no encosto, ajusta a máquina e eleva a bacia.','Glúteos.','Hiperestender a lombar.'],
+  ['b10','Calf Raises unilateral','2 × 15 por lado','Halter na mão do mesmo lado do pé de apoio que sobe; mantém o outro pé levantado. Se necessário, começa no chão sem carga.','Gémeos (panturrilha).','Dor no tornozelo.']]]]}
+};
+// Exercícios com animação (formato do arquivo); quem pede menos movimento no aparelho vê a foto
+const GIF={a4:'gif',a5:'webp',a6:'webp',a7:'webp',a8:'webp',b10:'webp',b2:'webp',b3:'webp'},still=matchMedia('(prefers-reduced-motion:reduce)').matches,pic=id=>`img/${id}.${!still&&GIF[id]||'jpg'}`;
+const $=i=>document.getElementById(i),KEY='treino-beatriz-v1',SESSION=10*36e5;
+const all=k=>T[k].groups.flatMap(g=>g[2]),ids=[...all('A'),...all('B')].map(e=>e[0]);
+// Nº de séries lido do texto ("3 × 12" = 3); 0 quando não há séries múltiplas
+const nSets={};for(const e of[...all('A'),...all('B')]){const n=+(e[2].match(/^(\d+) ×/)||[])[1]||0;nSets[e[0]]=n>1?n:0}
+const full=id=>(1<<nSets[id])-1;
+// D[id] = {done, sets, doneAt, note, noteAt}; sets é um bit por série. {done,sets} e {note} vencem cada um pela data mais recente
+let D={},tab='A',cur=0,undo=null,store=null,hop;const open=new Set();
+const read=()=>{try{return JSON.parse(localStorage.getItem(KEY))||{}}catch{return{}}};
+const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify({D,tab}))}catch{}};
+const rec=id=>D[id]||{done:false,doneAt:0,note:'',noteAt:0};
+const fresh=id=>Date.now()-rec(id).doneAt<SESSION;
+const isDone=id=>!!rec(id).done&&fresh(id);
+const sets=id=>!fresh(id)?0:rec(id).sets??(rec(id).done?full(id):0);
+const begun=id=>isDone(id)||sets(id)>0;
+const mark=(id,done,bits)=>{D[id]={...rec(id),done,sets:bits,doneAt:Date.now()};patch(id);save(id)};
+function merge(id,o){const r=rec(id),n={...r};
+  if((o.doneAt||0)>r.doneAt){n.done=!!o.done;n.sets=Number(o.sets??(o.done?full(id):0))||0;n.doneAt=o.doneAt}
+  if((o.noteAt||0)>r.noteAt){n.note=String(o.note??'');n.noteAt=o.noteAt}
+  D[id]=n;return n.doneAt>(o.doneAt||0)||n.noteAt>(o.noteAt||0)} // true: aqui há algo mais novo
+
+const list=$('list'),step=()=>all(tab).map(e=>e[0]);
+function draw(){
+  for(const k of'AB'){$('tab-'+k).setAttribute('aria-selected',k===tab);$('tab-'+k).tabIndex=k===tab?0:-1}
+  list.setAttribute('aria-labelledby','tab-'+tab);
+  $('segs').innerHTML=step().map(()=>'<i></i>').join('');
+  list.innerHTML=T[tab].groups.map(([h,tip,ex])=>ex.map(([id,n,s,how,feel,avoid])=>`
+<article id="c-${id}"><div class="pic"><img src="${pic(id)}" alt="Como fazer: ${n}"></div>
+<div class="top"><h1 tabindex="-1">${n}</h1><p class="sets">${s}</p></div>
+<div><div class="series" role="group" aria-label="Séries: ${n}">${nSets[id]?Array.from({length:nSets[id]},(_,i)=>`<label><input type="checkbox" id="s-${id}-${i}" data-set="${i}" data-ex="${id}">Série ${i+1}</label>`).join(''):`<label><input type="checkbox" id="k-${id}" data-id="${id}">Feito</label>`}</div>
+<div class="how"><p>${how}</p><p><b>Sentir:</b> ${feel}</p><p><b>Evitar:</b> ${avoid}</p><p class="tip">${h}. ${tip}</p></div>
+<button class="add" data-add="${id}">Adicionar nota</button><label class="sr" for="n-${id}">Nota: ${n}</label><textarea id="n-${id}" data-note="${id}" rows="1" maxlength="1000" placeholder="Peso, ajuste da máquina…"></textarea></div></article>`).join('')).join('')+'<article class="end" id="end"></article>';
+  step().forEach(patch);total();
+}
+const grow=a=>{a.style.height='auto';if(a.scrollHeight)a.style.height=a.scrollHeight+'px'};
+function patch(id){
+  if(!$('c-'+id))return;
+  const a=$('n-'+id),r=rec(id);
+  if(!nSets[id])$('k-'+id).checked=isDone(id);
+  for(let i=0,b=sets(id);i<nSets[id];i++)$('s-'+id+'-'+i).checked=!!(b>>i&1);
+  if(document.activeElement!==a&&a.value!==r.note)a.value=r.note;
+  const show=!!r.note||open.has(id)||document.activeElement===a;
+  a.hidden=!show;$('c-'+id).querySelector('.add').hidden=show;if(show)grow(a);
+}
+const row=([id,n,s])=>{const d=isDone(id),b=sets(id).toString(2).replace(/0/g,'').length;
+  return`<button data-go="${id}" class="${d?'ok':''} ${step()[cur]===id?'now':''}"><img src="img/${id}.jpg" alt=""><span><b>${n}</b><small>${s}</small></span>${d?'<span class="tick" role="img" aria-label="Feito"></span>':b?`<small>${b} de ${nSets[id]}</small>`:'<span></span>'}</button>`};
+// Tudo o que depende do passo atual e do que já foi feito
+function total(){
+  const l=step(),n=l.filter(isDone).length,left=all(tab).filter(e=>!isDone(e[0])),end=cur===l.length;
+  [...$('segs').children].forEach((s,i)=>{s.classList.toggle('on',isDone(l[i]));s.classList.toggle('cur',i===cur)});
+  $('count').textContent=end?`${n} feitos`:`${cur+1} de ${l.length}`;
+  [...list.children].forEach((c,i)=>c.inert=i!==cur);
+  $('prev').disabled=!cur;$('next').hidden=end;$('next').textContent=cur===l.length-1?'Finalizar':'Próximo';
+  $('next').classList.toggle('go',!end&&isDone(l[cur]));
+  $('end').innerHTML=left.length?`<h1 tabindex="-1">${left.length===1?'Falta 1 exercício':`Faltam ${left.length} exercícios`}</h1><div class="rows">${left.map(row).join('')}</div>`
+    :`<h1 tabindex="-1">Treino completo!</h1><p>${l.length} exercícios feitos. Os checks zeram sozinhos para o próximo treino e as notas ficam guardadas.</p>`;
+  $('mt').textContent=T[tab].title;
+  $('rows').innerHTML=T[tab].groups.map(g=>`<h3>${g[0]}</h3><div class="rows">${g[2].map(row).join('')}</div>`).join('');
+  const last=Math.max(0,...l.map(rec).filter(r=>r.done).map(r=>r.doneAt));
+  $('sub').textContent=T[tab].eq+'.'+(!n&&last?' Último treino: '+new Date(last).toLocaleDateString('pt',{weekday:'long',day:'numeric',month:'long'})+'.':'');
+  $('reset').textContent=undo?'Desfazer':'Desmarcar tudo';$('reset').hidden=!undo&&!l.some(begun);
+}
+function to(i,quick){
+  clearTimeout(hop);const far=Math.abs(i-cur)>1,had=list.contains(document.activeElement);
+  cur=i;total();const c=list.children[i];c.scrollTop=0;
+  list.scrollTo({left:i*list.clientWidth,behavior:quick||far||still?'instant':'smooth'});
+  if(had)c.querySelector('h1').focus({preventScroll:true});
+  $('say').textContent=c.querySelector('h1').textContent;
+}
+// Terminou: vai para o próximo por fazer (volta aos que pulou) ou para o ecrã final
+function advance(){const l=step(),n=[...l.keys()].map(k=>(cur+1+k)%l.length).find(k=>!isDone(l[k]));to(n??l.length)}
+const first=()=>{const l=step(),i=l.findIndex(x=>!isDone(x));return l.some(begun)?(i<0?l.length:i):0};
+let raf;list.addEventListener('scroll',()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{
+  const w=list.clientWidth,x=list.scrollLeft/w,i=Math.round(x);if(Math.abs(x-i)<.02&&i!==cur&&list.children[i]){clearTimeout(hop);cur=i;total()}})});
+let wide=0;const ro=new ResizeObserver(()=>{if(list.clientWidth!==wide){wide=list.clientWidth;list.scrollTo({left:cur*wide,behavior:'instant'});step().forEach(patch)}});
+
+function say(){
+  const wait=ids.some(i=>dirty.has(i));
+  $('sync').textContent=!store?(tried?'Tudo guardado neste aparelho.':''):wait?'Guardado neste aparelho. Sincroniza quando houver ligação.':'Tudo guardado na tua conta.';
+}
+// Gravação: primeiro no aparelho, depois na conta; uma escrita de cada vez por exercício
+const dirty=new Set(),busy=new Set(),timers={};let tried=false;
+function save(id,ms=0){keep();dirty.add(id);clearTimeout(timers[id]);timers[id]=setTimeout(()=>push(id),ms)}
+async function push(id){
+  if(!store||busy.has(id)||!dirty.has(id)){say();return}
+  busy.add(id);dirty.delete(id);let ok=true;
+  try{await store.doc(id).set({...rec(id)})}catch{ok=false;dirty.add(id)}
+  busy.delete(id);if(ok&&dirty.has(id))push(id);say();
+}
+const flush=()=>dirty.forEach(push);
+
+list.addEventListener('change',e=>{const{id,ex,set}=e.target.dataset;if(!id&&!ex)return;undo=null;
+  if(id)mark(id,e.target.checked,0);
+  else{const b=sets(ex)^(1<<set);mark(ex,b===full(ex),b)}
+  total();clearTimeout(hop);if(isDone(id||ex))hop=setTimeout(advance,550)});
+list.addEventListener('input',e=>{const id=e.target.dataset.note;if(!id)return;
+  D[id]={...rec(id),note:e.target.value,noteAt:Date.now()};open.add(id);grow(e.target);save(id,700)});
+list.addEventListener('focusout',e=>{const id=e.target.dataset.note;if(!id)return;
+  scrollTo(0,0);if(!e.target.value.trim())open.delete(id);setTimeout(()=>patch(id),0);if(dirty.has(id))save(id)});
+list.addEventListener('click',e=>{const id=e.target.closest('[data-add]')?.dataset.add;if(id){clearTimeout(hop);open.add(id);patch(id);$('n-'+id).focus()}});
+document.addEventListener('click',e=>{const id=e.target.closest('[data-go]')?.dataset.go;if(id){$('menu').close();to(step().indexOf(id))}});
+$('prev').onclick=()=>to(cur-1);$('next').onclick=()=>to(cur+1);
+$('all').onclick=()=>{clearTimeout(hop);$('menu').showModal();$('menu').scrollTop=0};$('close').onclick=()=>$('menu').close();
+$('reset').onclick=()=>{
+  if(undo){undo.forEach(([id,d,b])=>mark(id,d,b));undo=null}
+  else{undo=step().filter(begun).map(id=>[id,isDone(id),sets(id)]);undo.forEach(([id])=>mark(id,false,0))}
+  total();
+};
+const go=k=>{clearTimeout(hop);tab=k;undo=null;open.clear();cur=0;draw();keep();to(first(),true)};
+for(const k of'AB'){$('tab-'+k).onclick=()=>go(k);$('tab-'+k).onkeydown=e=>{if(/^Arrow(Left|Right)$/.test(e.key)){e.stopPropagation();go(k==='A'?'B':'A');$('tab-'+tab).focus()}}}
+addEventListener('keydown',e=>{if(e.target.matches('textarea')||$('menu').open)return;
+  if(e.key==='ArrowRight'&&cur<step().length)to(cur+1);if(e.key==='ArrowLeft'&&cur)to(cur-1)});
+addEventListener('online',flush);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){step().forEach(patch);total();flush()}});
+
+let moved=false;for(const x of['pointerdown','keydown'])addEventListener(x,()=>moved=true,true);
+function start(h){
+  const s=read();for(const src of[s.D,h?.D])if(src)for(const id of ids)if(src[id])merge(id,src[id]);
+  tab=(h?.tab||s.tab)==='B'?'B':'A';(h?.open||[]).forEach(i=>open.add(i));draw();
+  to(Number.isInteger(h?.cur)?Math.min(h.cur,step().length):first(),true);ro.observe(list);connect();
+}
+async function connect(){
+  const c=window.claude;const slow=setTimeout(()=>{tried=true;say()},10000);
+  try{
+    const[db,user]=await Promise.all([c?.use?.('db'),c?.use?.('user')]),uid=user&&await user.id();
+    if(db&&uid){
+      const col=db.collection('data/users/'+uid);
+      col.onSnapshot(q=>{
+        const seen=new Set();
+        q.docs.forEach(d=>{if(!ids.includes(d.id))return;seen.add(d.id);if(merge(d.id,d.data()))dirty.add(d.id);patch(d.id)});
+        keep();total();if(!moved&&first()!==cur)to(first(),true);
+        if(q.metadata?.fromCache)return;
+        store=col;ids.forEach(i=>{if(D[i]&&!seen.has(i))dirty.add(i)});
+        flush();say();
+      },()=>{store=null;tried=true;say()});
+    }else tried=true;
+  }catch{tried=true}
+  clearTimeout(slow);if(tried)say();
+}
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>({D,tab,cur,open:[...open]}));
+hot?.ready?hot.ready(start):start(hot?.data);
+}
+navigator.serviceWorker?.register('sw.js').catch(()=>{});navigator.storage?.persist?.().catch(()=>{});
+</script>
+</body>
+</html>
